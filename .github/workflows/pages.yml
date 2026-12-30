@@ -1,0 +1,36 @@
+# Publica o site. O tipo de maquina pode ser trocado ao iniciar na mao,
+# porque em 30/12/2026 a ubuntu-latest ficou presa na fila.
+name: Publicar site
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      maquina:
+        description: Tipo de maquina
+        type: choice
+        default: ubuntu-24.04-arm
+        options: [ubuntu-24.04-arm, ubuntu-latest, ubuntu-22.04, windows-latest, macos-latest]
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+jobs:
+  publicar:
+    runs-on: ${{ inputs.maquina || 'ubuntu-24.04-arm' }}
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Separar so as paginas
+        shell: bash
+        run: mkdir _site && cp ./*.html _site/
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+      - id: deploy
+        uses: actions/deploy-pages@v5
